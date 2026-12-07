@@ -4,15 +4,24 @@
   "description": "NestJS Kafka Batch Processor",
   "author": "tawk.to",
   "license": "MIT",
+  "type": "commonjs",
   "main": "dist/index.js",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "url": "https://github.com/tawk/nestjs-batch-kafka",
   "scripts": {
+    "prepare": "husky",
+    "prebuild": "rm -rf dist",
     "build": "tsc -p tsconfig.build.json",
-    "lint": "eslint \"{lib,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "lint": "eslint . && prettier --check .",
+    "lint:fix": "eslint . --fix && prettier --write .",
+    "typecheck": "tsc --noEmit",
+    "sanity": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "prepublishOnly": "npm run sanity",
+    "publish:local": "npm publish --registry http://localhost:4873"
   },
   "peerDependencies": {
     "@nestjs/common": "^11.0.0",
@@ -21,23 +30,48 @@
     "rxjs": "^7.0.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/microservices": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/testing": "^11.0.0",
-    "@types/jest": "^29.5.2",
-    "@types/node": "^20.3.1",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "@typescript-eslint/parser": "^6.0.0",
-    "eslint": "^8.42.0",
-    "eslint-config-prettier": "^9.0.0",
-    "jest": "^29.5.0",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^20.19.43",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-import-resolver-typescript": "^4.4.5",
+    "eslint-plugin-import-x": "^4.18.1",
+    "globals": "^17.14.0",
+    "husky": "^9.1.7",
+    "jest": "^30.5.2",
     "kafkajs": "^2.2.4",
-    "prettier": "^3.0.0",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.1",
     "rxjs": "^7.0.0",
-    "ts-jest": "^29.1.0",
-    "typescript": "^5.1.3"
+    "ts-jest": "^29.4.15",
+    "ts-node": "^10.9.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0"
+  },
+  "overrides": {
+    "@jest/reporters": {
+      "glob": "^14.0.2",
+      "minimatch": "^11.0.1"
+    },
+    "jest-config": {
+      "glob": "^14.0.2"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.2"
+    },
+    "test-exclude": {
+      "glob": "^14.0.2",
+      "minimatch": "^11.0.1"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.1"
+    }
   },
   "repository": {
     "type": "git",
@@ -47,22 +81,5 @@
     "registry": "https://registry.npmjs.org/",
     "access": "public",
     "name": "@tawk.to/nestjs-batch-kafka"
-  },
-  "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.spec\\.ts$",
-    "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
-    },
-    "collectCoverageFrom": [
-      "**/*.(t|j)s"
-    ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
   }
 }

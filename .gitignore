@@ -2,6 +2,9 @@
 /dist
 /node_modules
 
+# npm pack output
+*.tgz
+
 # Logs
 logs
 *.log
