@@ -1,6 +1,6 @@
 # Changelog
 
-## next
+## 11.0.0
 
 - **Breaking Change** Requires NestJS 11: the `@nestjs/common` and `@nestjs/microservices` peer dependencies are `^11.0.0` (the previous `>=9.0.0 || < 11` ranges matched every version). NestJS 9 apps stay on 0.1.1
 - **Breaking Change** `@nestjs/core`, `@nestjs/platform-express` and `reflect-metadata` are no longer peer dependencies; an app that uses them declares them itself
@@ -20,3 +20,4 @@
 - Dev: `typecheck`, `lint` (ESLint and the Prettier check), `lint:fix`, `prebuild`, `sanity` and `prepublishOnly` scripts
 - Dev: `tsconfig.json` (IDE and typecheck, specs included) and `tsconfig.build.json` (build)
 - Dev: scoped `glob` / `minimatch` overrides under Jest and typescript-eslint; `cross-spawn` 7.1.2 and `minimatch` 11.0.10 in the lockfile
+- Dev: the publish workflow runs only on manual dispatch

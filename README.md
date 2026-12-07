@@ -1,40 +1,62 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# @tawk.to/nestjs-batch-kafka
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Process and publish Kafka messages in batches in NestJS. `KafkaBatchServer` runs the kafkajs consumer with `eachBatch` and hands each handler the whole batch, with kafkajs' batch controls (`resolveOffset`, `heartbeat`, `commitOffsetsIfNecessary`, …). `KafkaBatchClient` adds batch publishing to `ClientKafka`. Both build on `ServerKafka` and `ClientKafka` from `@nestjs/microservices`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Versioning
 
-## Description
+This package is NestJS-coupled: the MAJOR slot tracks the NestJS major it targets (currently `11.x` → `@nestjs/* ^11`).
 
-Process and Publish Kafka message by batch in NestJS. Cross compatible with `ServerKafka` and `ClientKafka` from `@nestjs/microservices` package.
+| Bump  | When                                                                                                     |
+| ----- | -------------------------------------------------------------------------------------------------------- |
+| MAJOR | NestJS major upgrade (e.g. `11.x` → `12.0.0` when moving to `@nestjs/* ^12`)                             |
+| MINOR | Breaking change within the NestJS major — **must** carry a `**Breaking Change**` label in `CHANGELOG.md` |
+| PATCH | Backward-compatible fix                                                                                  |
 
 ## Installation
 
 ```bash
-$ npm i --save @tawkto/nestjs-batch-kafka
+npm install @tawk.to/nestjs-batch-kafka
+```
+
+Requires Node >= 20.19.0 and NestJS 11. The app provides the peer dependencies: `@nestjs/common` and `@nestjs/microservices` (^11), `kafkajs` (^2.2.4) and `rxjs` (^7).
+
+## Development
+
+```bash
+nvm use
+npm ci
+npm run sanity # typecheck, lint, test, build
+```
+
+The tests are integration tests against a Kafka cluster with brokers on `localhost:52800` and `localhost:52801`: the `kafka-2.8.0` stack from the shared test compose files (`$TEST_COMPOSE_ROOT/kafka-2.8.0`). Start it before `npm test`.
+
+## Publishing
+
+Releases are published by hand. `prepublishOnly` runs `sanity`, so the Kafka test cluster must be up.
+
+```bash
+npm publish
+git tag v<version>
+git push origin v<version>
+```
+
+The tag doesn't trigger a publish: the GitHub workflow only runs on manual dispatch.
+
+### Local (Verdaccio)
+
+```bash
+npm run publish:local
+```
+
+Start Verdaccio if it's not already running:
+
+```bash
+npx verdaccio
 ```
 
 ## Overview
 
-To use the batch kafka consumer, initialize `BatchKafkaServer` in your `main.ts` file by connecting the microservice to your app.
+To use the batch Kafka consumer, initialize `KafkaBatchServer` in your `main.ts` file by connecting the microservice to your app.
 
 ```typescript
 const app = await NestFactory.createMicroservice<MicroserviceOptions>(
@@ -103,7 +125,7 @@ The `KafkaBatchContext` object provides the necessary components from `kafkajs`'
 	</tr>
 	<tr>
 		<td><code>getConsumer</code></td>
-		<td><code>KafkaConsumer</code></td>
+		<td><code>Consumer</code></td>
 		<td>Get the consumer instance</td>
 	</tr>
 	<tr>
@@ -187,19 +209,14 @@ export class AppService {
 
 	async publishBatch() {
 		// equivalent to kafkajs producer.send
-		this.kafkaClient.emitBatch('test', [
-			{
-				example: 'data1'
-			},
-			{
-				example: 'data2'
-			}
-		]);
+		this.kafkaClient.emitBatch('test', {
+			messages: [{ example: 'data1' }, { example: 'data2' }]
+		});
 	}
 
 	async publishBatchTopics() {
 		// will publish to two topics, topic1 and topic2
-		// equivalent to kafkajs producer.publishBatch
+		// equivalent to kafkajs producer.sendBatch
 		this.kafkaClient.emitBatchTopics([
 			{
 				pattern: 'topic1',
