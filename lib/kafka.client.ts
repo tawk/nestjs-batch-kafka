@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any -- the batch methods mirror ClientProxy#emit's `any` pattern and generic defaults */
 import { ClientKafka, ReadPacket } from '@nestjs/microservices';
 import {
 	Observable,
@@ -18,6 +18,7 @@ export type NestjsKafkaBatchTopicMessage<TInput = any> = {
 }
 
 export class KafkaBatchClient extends ClientKafka {
+	// eslint-disable-next-line class-methods-use-this -- overrides ClientProxy#publish, which send() calls on the instance
 	protected publish(): () => void {
 		throw new Error('Do not use message pattern with batch processing');
 	}

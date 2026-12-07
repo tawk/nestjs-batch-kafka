@@ -9,7 +9,10 @@ import { KafkaBatchDeserializer } from './kafka.deserializer';
 import { KafkaBatchContext } from './kafka.context';
 
 export interface BatchKafkaOptionsConfig
-  extends Omit<KafkaOptions['options'], 'producer' | 'producerOnlyMode'> {
+  extends Omit<
+    NonNullable<KafkaOptions['options']>,
+    'producer' | 'producerOnlyMode'
+  > {
   run?: BatchConsumerRunConfig;
 }
 
@@ -31,7 +34,8 @@ export class KafkaBatchServer extends ServerKafka {
     const consumerSubscribeOptions = this.options.subscribe || {};
 
     if (registeredPatterns.length > 0) {
-      await this.consumer.subscribe({
+      // ServerKafka calls bindEvents from start(), after it created the consumer
+      await this.consumer!.subscribe({
         ...consumerSubscribeOptions,
         topics: registeredPatterns,
       });
@@ -52,9 +56,11 @@ export class KafkaBatchServer extends ServerKafka {
   public async handleMessage(payload: EachBatchPayload) {
     const channel = payload.batch.topic;
     const rawMessages = [];
+    // Batches only arrive once the consumer runs: the ServerKafka constructor
+    // has set the parser, and start() has created the consumer
     for (const message of payload.batch.messages) {
       rawMessages.push(
-        this.parser.parse<KafkaMessage>(
+        this.parser!.parse<KafkaMessage>(
           Object.assign(message, {
             topic: channel,
             partition: payload.batch.partition,
@@ -68,7 +74,7 @@ export class KafkaBatchServer extends ServerKafka {
     });
     const kafkaContext = new KafkaBatchContext([
       rawMessages,
-      this.consumer,
+      this.consumer!,
       payload.resolveOffset,
       payload.heartbeat,
       payload.pause,

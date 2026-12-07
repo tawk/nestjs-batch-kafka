@@ -1,5 +1,5 @@
-import { Controller, INestApplication } from '@nestjs/common';
-import { ClientsModule, Ctx, Payload } from '@nestjs/microservices';
+import { Controller, INestApplication, Type } from '@nestjs/common';
+import { ClientProxy, ClientsModule, Ctx, Payload } from '@nestjs/microservices';
 import { Test } from '@nestjs/testing';
 import { BatchProcessor, KafkaBatchClient, KafkaBatchContext, KafkaBatchServer } from '../../lib';
 import { KafkaMessage } from 'kafkajs';
@@ -24,13 +24,14 @@ export class TestController {
 			this.onPayload(message);
 		}
 
-		resolveOffset(context.getMessages().at(-1).offset);
+		// kafkajs never delivers an empty batch to eachBatch
+		resolveOffset(context.getMessages().at(-1)!.offset);
 
 		await heartbeat();
 		await commitOffsetsIfNecessary();
 	}
 
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, class-methods-use-this -- spy target
 	onPayload(payload: any) {
 		// yes
 	}
@@ -48,7 +49,8 @@ describe('Process Batch', () => {
 				ClientsModule.register([
 					{
 						name: 'KAFKA_BATCH_CLIENT',
-						customClass: KafkaBatchClient,
+						// NestJS types customClass as Type<ClientProxy>, which its own ClientKafka doesn't satisfy (KafkaStatus vs string status)
+						customClass: KafkaBatchClient as Type<ClientProxy>,
 						options: {
 							client: {
 								brokers: ['localhost:52800', 'localhost:52801'],

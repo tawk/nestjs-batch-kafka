@@ -1,5 +1,6 @@
-import { Controller, INestApplication } from '@nestjs/common';
+import { Controller, INestApplication, Type } from '@nestjs/common';
 import {
+	ClientProxy,
 	ClientsModule,
 	EventPattern,
 	MicroserviceOptions,
@@ -18,7 +19,7 @@ class TestController {
 		this.onPayload(payload);
 	}
 
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars, @typescript-eslint/no-explicit-any, class-methods-use-this -- spy target
 	onPayload(payload: any) {
 		// yes
 	}
@@ -35,7 +36,8 @@ describe('Emit Batch', () => {
 				ClientsModule.register([
 					{
 						name: 'KAFKA_BATCH_CLIENT',
-						customClass: KafkaBatchClient,
+						// NestJS types customClass as Type<ClientProxy>, which its own ClientKafka doesn't satisfy (KafkaStatus vs string status)
+						customClass: KafkaBatchClient as Type<ClientProxy>,
 						options: {
 							client: {
 								brokers: ['localhost:52800', 'localhost:52801'],
@@ -79,8 +81,12 @@ describe('Emit Batch', () => {
 		controller = app.get(TestController);
 	});
 
+	let closed = false;
+
 	afterAll(async () => {
-		await app.close();
+		if (!closed) {
+			await app.close();
+		}
 	});
 
 	it('should publish events in batch', (done) => {
@@ -91,7 +97,11 @@ describe('Emit Batch', () => {
 			expect(payload).toEqual(messages[counter]);
 			counter += 1;
 			if (counter === 100) {
-				done()
+				// Close before the test ends: the receiving consumer's first
+				// offset commit loads a kafkajs module lazily, and Jest rejects
+				// a require between tests
+				closed = true;
+				app.close().then(() => done(), done);
 			}
 		})
 
