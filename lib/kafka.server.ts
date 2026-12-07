@@ -1,8 +1,8 @@
 import { KafkaOptions, ServerKafka } from '@nestjs/microservices';
 import {
 	Consumer,
-	EachBatchHandler,
 	EachBatchPayload,
+	EachMessagePayload,
 	KafkaMessage
 } from '@nestjs/microservices/external/kafka.interface';
 import { KafkaBatchDeserializer } from './kafka.deserializer';
@@ -46,13 +46,19 @@ export class KafkaBatchServer extends ServerKafka {
 		await consumer.run(consumerRunOptions);
 	}
 
-	// @ts-expect-error Different interface with parent class (EachMessagePayload vs EachBatchPayload)
-	public getMessageHandler(): EachBatchHandler {
-		return async (payload: EachBatchPayload) => this.handleMessage(payload);
+	// The handler takes both payload kinds so that it can stand in for
+	// ServerKafka's per-message one; the consumer runs it as `eachBatch`
+	public getMessageHandler(): (
+		payload: EachBatchPayload | EachMessagePayload
+	) => Promise<void> {
+		return async (payload) => this.handleMessage(payload);
 	}
 
-	// @ts-expect-error Different interface with parent class (EachMessagePayload vs EachBatchPayload)
-	public async handleMessage(payload: EachBatchPayload) {
+	public async handleMessage(payload: EachBatchPayload | EachMessagePayload) {
+		if (!('batch' in payload)) {
+			return super.handleMessage(payload);
+		}
+
 		const channel = payload.batch.topic;
 		const rawMessages = [];
 		// Batches only arrive once the consumer runs: the ServerKafka constructor

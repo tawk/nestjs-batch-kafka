@@ -8,6 +8,7 @@
 - **Breaking Change** The package ships only `dist`, the README, the CHANGELOG and the license; remove any import of a `lib/` or `test/` path and import from the package root
 - `BatchKafkaOptionsConfig` carries the Kafka server options (`client`, `consumer`, `subscribe`, `deserializer`, …) under `strictNullChecks`; a cast such as `{ … } as BatchKafkaOptionsConfig` is no longer needed
 - `KafkaBatchDeserializer#mapToSchema` types its options as `{ channel?: string }`
+- `KafkaBatchServer#getMessageHandler` and `#handleMessage` take `EachBatchPayload | EachMessagePayload`, so the declarations compile with `skipLibCheck: false`; a per-message payload goes to `ServerKafka#handleMessage`
 - `types` points at `dist/index.d.ts`
 - `dist` is compiled to ES2022 (was ES2021)
 - Dev: npm instead of yarn; `.nvmrc` 20.20.2; the peer dependencies are also dev dependencies; the Nest CLI and unused dev packages removed
