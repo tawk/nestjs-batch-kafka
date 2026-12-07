@@ -6,6 +6,11 @@
   "license": "MIT",
   "type": "commonjs",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
   "engines": {
     "node": ">=20.19.0"
   },
@@ -78,8 +83,6 @@
     "url": "https://github.com/tawk/nestjs-batch-kafka"
   },
   "publishConfig": {
-    "registry": "https://registry.npmjs.org/",
-    "access": "public",
-    "name": "@tawk.to/nestjs-batch-kafka"
+    "access": "restricted"
   }
 }
