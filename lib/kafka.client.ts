@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any -- the batch methods mirror ClientProxy#emit's `any` pattern and generic defaults */
 import { ClientKafka, ReadPacket } from '@nestjs/microservices';
 import {
 	Observable,
@@ -15,92 +15,98 @@ import { ProducerBatch } from '@nestjs/microservices/external/kafka.interface';
 export type NestjsKafkaBatchTopicMessage<TInput = any> = {
 	pattern: any;
 	data: TInput[];
-}
+};
 
 export class KafkaBatchClient extends ClientKafka {
+	// eslint-disable-next-line class-methods-use-this -- overrides ClientProxy#publish, which send() calls on the instance
 	protected publish(): () => void {
 		throw new Error('Do not use message pattern with batch processing');
 	}
 
 	public emitBatch<TResult = any, TInput = any>(
 		pattern: any,
-		data: { messages: TInput[] },
+		data: { messages: TInput[] }
 	): Observable<TResult> {
 		if (isNil(pattern) || isNil(data)) {
 			return throwError(() => new InvalidMessageException());
 		}
 		const source = defer(async () => this.connect()).pipe(
-			mergeMap(() => this.dispatchBatchEvent({ pattern, data })),
+			mergeMap(() => this.dispatchBatchEvent({ pattern, data }))
 		);
 		const connectableSource = connectable(source, {
 			connector: () => new Subject(),
-			resetOnDisconnect: false,
+			resetOnDisconnect: false
 		});
 		connectableSource.connect();
 		return connectableSource;
 	}
 
 	protected async dispatchBatchEvent<TInput = any>(
-		packets: ReadPacket<{ messages: TInput[] }>,
+		packets: ReadPacket<{ messages: TInput[] }>
 	): Promise<any> {
 		if (packets.data.messages.length === 0) {
 			return;
 		}
 		const pattern = this.normalizePattern(packets.pattern);
 		const outgoingEvents = await Promise.all(
-			packets.data.messages.map(message => {
+			packets.data.messages.map((message) => {
 				return this.serializer.serialize(message as any, { pattern });
-			}),
+			})
 		);
 
 		const message = Object.assign(
 			{
 				topic: pattern,
-				messages: outgoingEvents,
+				messages: outgoingEvents
 			},
-			this.options.send || {},
+			this.options.send || {}
 		);
 
 		return this.producer.send(message);
 	}
 
 	public emitBatchTopics<TResult = any, TInput = any>(
-		topicMessages: NestjsKafkaBatchTopicMessage<TInput>[],
+		topicMessages: NestjsKafkaBatchTopicMessage<TInput>[]
 	): Observable<TResult> {
 		if (isNil(topicMessages) || isEmpty(topicMessages)) {
 			return throwError(() => new InvalidMessageException());
 		}
 		const source = defer(async () => this.connect()).pipe(
-			mergeMap(() => this.dispatchBatchTopics(topicMessages)),
+			mergeMap(() => this.dispatchBatchTopics(topicMessages))
 		);
 		const connectableSource = connectable(source, {
 			connector: () => new Subject(),
-			resetOnDisconnect: false,
+			resetOnDisconnect: false
 		});
 		connectableSource.connect();
 		return connectableSource;
 	}
 
 	protected async dispatchBatchTopics<TInput = any>(
-		topicMessages: NestjsKafkaBatchTopicMessage<TInput>[],
+		topicMessages: NestjsKafkaBatchTopicMessage<TInput>[]
 	): Promise<any> {
-
-		const serializedTopicMessages = await Promise.all(topicMessages.map(async topicMessage => {
-			return {
-				topic: this.normalizePattern(topicMessage.pattern),
-				messages: await Promise.all(topicMessage.data.map(async message => {
-					return this.serializer.serialize(message as any, { pattern: topicMessage.pattern });
-				})),
-			}
-		}))
+		const serializedTopicMessages = await Promise.all(
+			topicMessages.map(async (topicMessage) => {
+				return {
+					topic: this.normalizePattern(topicMessage.pattern),
+					messages: await Promise.all(
+						topicMessage.data.map(async (message) => {
+							return this.serializer.serialize(message as any, {
+								pattern: topicMessage.pattern
+							});
+						})
+					)
+				};
+			})
+		);
 
 		const message: ProducerBatch = Object.assign(
 			{
-				topicMessages: serializedTopicMessages,
+				topicMessages: serializedTopicMessages
 			},
-			this.options.send || {},
+			this.options.send || {}
 		);
 
-		return this.producer.sendBatch(message)
+		return this.producer.sendBatch(message);
 	}
 }

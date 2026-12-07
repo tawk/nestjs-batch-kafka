@@ -3,20 +3,22 @@ import { IncomingRequestDeserializer } from '@nestjs/microservices/deserializers
 import { KafkaMessage } from 'kafkajs';
 
 export class KafkaBatchDeserializer extends IncomingRequestDeserializer {
-  mapToSchema(
-    data: KafkaMessage[],
-    options: Record<string, any>,
-  ): IncomingRequest | IncomingEvent {
-    if (!options) {
-      return {
-        pattern: undefined,
-        data: undefined,
-      };
-    }
+	// eslint-disable-next-line class-methods-use-this -- overrides IncomingRequestDeserializer#mapToSchema, which deserialize() calls on the instance
+	mapToSchema(
+		data: KafkaMessage[],
+		// KafkaBatchServer passes the batch's topic as `channel`
+		options?: { channel?: string }
+	): IncomingRequest | IncomingEvent {
+		if (!options) {
+			return {
+				pattern: undefined,
+				data: undefined
+			};
+		}
 
-    return {
-      pattern: options.channel,
-      data: data?.map((message) => message.value),
-    };
-  }
+		return {
+			pattern: options.channel,
+			data: data?.map((message) => message.value)
+		};
+	}
 }

@@ -1,6 +1,20 @@
 {
 	"singleQuote": true,
-	"trailingComma": "all",
+	"useTabs": true,
+	"semi": true,
 	"tabWidth": 4,
-	"semi": true
+	"printWidth": 80,
+	"quoteProps": "consistent",
+	"trailingComma": "none",
+	"singleAttributePerLine": true,
+	"bracketSpacing": true,
+	"overrides": [
+		{
+			"files": "*.json",
+			"options": {
+				"useTabs": false,
+				"tabWidth": 2
+			}
+		}
+	]
 }
