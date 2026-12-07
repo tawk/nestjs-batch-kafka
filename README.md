@@ -33,28 +33,35 @@ $ npm i --save @tawkto/nestjs-batch-kafka
 ```
 
 ## Overview
+
 To use the batch kafka consumer, initialize `BatchKafkaServer` in your `main.ts` file by connecting the microservice to your app.
+
 ```typescript
-const app = await NestFactory.createMicroservice<MicroserviceOptions>(AppModule, {
-	// The config is the same as the KafkaOptions from the @nestjs/microservices package
-	strategy: new KafkaBatchServer({
-		client: {
-			brokers: ['localhost:52800', 'localhost:52801'],
-        },
-        consumer: {
-          groupId: 'test',
-          heartbeatInterval: 5000,
-          sessionTimeout: 30000,
-        },
-        run: {
-          autoCommitInterval: 5000,
-          autoCommitThreshold: 100,
-          partitionsConsumedConcurrently: 4,
-        },
-	})
-})
+const app = await NestFactory.createMicroservice<MicroserviceOptions>(
+	AppModule,
+	{
+		// The config is the same as the KafkaOptions from the @nestjs/microservices package
+		strategy: new KafkaBatchServer({
+			client: {
+				brokers: ['localhost:52800', 'localhost:52801']
+			},
+			consumer: {
+				groupId: 'test',
+				heartbeatInterval: 5000,
+				sessionTimeout: 30000
+			},
+			run: {
+				autoCommitInterval: 5000,
+				autoCommitThreshold: 100,
+				partitionsConsumedConcurrently: 4
+			}
+		})
+	}
+);
 ```
+
 Then you can start consuming the events in batches as follow
+
 ```typescript
 @BatchProcessor('test')
   async test(
@@ -81,7 +88,7 @@ Then you can start consuming the events in batches as follow
 
 ### Context
 
-The `KafkaBatchContext` object provides the necessary components from `kafkajs`'s  [`EachBatchPayload`](https://kafka.js.org/docs/consuming#a-name-each-batch-a-eachbatch):
+The `KafkaBatchContext` object provides the necessary components from `kafkajs`'s [`EachBatchPayload`](https://kafka.js.org/docs/consuming#a-name-each-batch-a-eachbatch):
 
 <table>
 	<tr>
@@ -136,7 +143,6 @@ The `KafkaBatchContext` object provides the necessary components from `kafkajs`'
 	</tr>
 </table>
 
-
 ### Client
 
 The `KafkaBatchClient` is exactly the same as the `KafkaClient` from the `@nestjs/microservices` package, except that `client.send` method is removed from the client as batch messages should not be used for `request-response` communication. On top of that, `KafkaBatchClient` also have the capability to [publish batch messages](https://kafka.js.org/docs/producing#producing-messages) or [publish to multiple topics](https://kafka.js.org/docs/producing#producing-to-multiple-topics) just like in `kafkajs`.
@@ -144,62 +150,72 @@ The `KafkaBatchClient` is exactly the same as the `KafkaClient` from the `@nestj
 ```typescript
 @Module({
 	imports: [
-		ClientsModule.register([{
-			name: 'KAFKA_BATCH_CLIENT',
-			customClass: KafkaBatchClient,
-			options: {
-				client: {
-				brokers: ['localhost:52800', 'localhost:52801'],
-				},
-				consumer: {
-				groupId: 'test',
-				heartbeatInterval: 5000,
-				sessionTimeout: 30000,
-				},
-			},
-		}]),
-	],
+		ClientsModule.register([
+			{
+				name: 'KAFKA_BATCH_CLIENT',
+				customClass: KafkaBatchClient,
+				options: {
+					client: {
+						brokers: ['localhost:52800', 'localhost:52801']
+					},
+					consumer: {
+						groupId: 'test',
+						heartbeatInterval: 5000,
+						sessionTimeout: 30000
+					}
+				}
+			}
+		])
+	]
 })
 export class AppModule {}
 ```
 
 Then you can inject and use the `KafkaBatchClient` in your service as follow
+
 ```typescript
 @Injectable()
 export class AppService {
 	constructor(
 		@Inject('KAFKA_BATCH_CLIENT')
-		private kafkaClient: KafkaBatchClient,
+		private kafkaClient: KafkaBatchClient
 	) {}
 
 	async eventToBatch() {
-		this.kafkaClient.emit('test', { example: 'data'});
+		this.kafkaClient.emit('test', { example: 'data' });
 	}
 
 	async publishBatch() {
 		// equivalent to kafkajs producer.send
-		this.kafkaClient.emitBatch('test', [{
-			example: 'data1'
-		}, {
-			example: 'data2'
-		}])
+		this.kafkaClient.emitBatch('test', [
+			{
+				example: 'data1'
+			},
+			{
+				example: 'data2'
+			}
+		]);
 	}
 
 	async publishBatchTopics() {
 		// will publish to two topics, topic1 and topic2
 		// equivalent to kafkajs producer.publishBatch
-		this.kafkaClient.emitBatchTopics([{
-			pattern: 'topic1',
-			data: [{ example: 'data11' }, { example: 'data12' }]
-		}, {
-			pattern: 'topic2',
-			data: [{ example: 'data21' }, { example: 'data22' }]
-		}])
+		this.kafkaClient.emitBatchTopics([
+			{
+				pattern: 'topic1',
+				data: [{ example: 'data11' }, { example: 'data12' }]
+			},
+			{
+				pattern: 'topic2',
+				data: [{ example: 'data21' }, { example: 'data22' }]
+			}
+		]);
 	}
 }
 ```
 
 Calling `send` with the `KafkaBatchClient` will result in an error.
+
 ```typescript
-this.kafkaClient.send('send', { data: 'data'}); // Error
+this.kafkaClient.send('send', { data: 'data' }); // Error
 ```

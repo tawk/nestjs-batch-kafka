@@ -40,39 +40,38 @@ describe('Emit Batch', () => {
 						customClass: KafkaBatchClient as Type<ClientProxy>,
 						options: {
 							client: {
-								brokers: ['localhost:52800', 'localhost:52801'],
+								brokers: ['localhost:52800', 'localhost:52801']
 							},
 							producerOnlyMode: true,
 							producer: {
 								allowAutoTopicCreation: true
 							}
-						},
-					},
-				]),
+						}
+					}
+				])
 			],
-			controllers: [TestController],
+			controllers: [TestController]
 		}).compile();
 
 		app = module.createNestApplication();
 		app.connectMicroservice<MicroserviceOptions>({
 			transport: Transport.KAFKA,
 			options: {
-
 				client: {
-					brokers: ['localhost:52800', 'localhost:52801'],
+					brokers: ['localhost:52800', 'localhost:52801']
 				},
 				consumer: {
 					groupId: crypto.randomUUID(),
 					heartbeatInterval: 200,
 					sessionTimeout: 6000,
-					allowAutoTopicCreation: true,
+					allowAutoTopicCreation: true
 				},
 				run: {
 					autoCommitInterval: 500,
 					autoCommitThreshold: 100,
-					partitionsConsumedConcurrently: 4,
-				},
-			},
+					partitionsConsumedConcurrently: 4
+				}
+			}
 		});
 
 		await app.startAllMicroservices();
@@ -90,20 +89,24 @@ describe('Emit Batch', () => {
 	});
 
 	it('should publish events in batch', (done) => {
-		const messages = new Array(100).fill(null).map((_, i) => ({ test: `Test ${i}` }));
+		const messages = new Array(100)
+			.fill(null)
+			.map((_, i) => ({ test: `Test ${i}` }));
 
-		let counter = 0
-		jest.spyOn(controller, 'onPayload').mockImplementation((payload: { test: string }) => {
-			expect(payload).toEqual(messages[counter]);
-			counter += 1;
-			if (counter === 100) {
-				// Close before the test ends: the receiving consumer's first
-				// offset commit loads a kafkajs module lazily, and Jest rejects
-				// a require between tests
-				closed = true;
-				app.close().then(() => done(), done);
+		let counter = 0;
+		jest.spyOn(controller, 'onPayload').mockImplementation(
+			(payload: { test: string }) => {
+				expect(payload).toEqual(messages[counter]);
+				counter += 1;
+				if (counter === 100) {
+					// Close before the test ends: the receiving consumer's first
+					// offset commit loads a kafkajs module lazily, and Jest rejects
+					// a require between tests
+					closed = true;
+					app.close().then(() => done(), done);
+				}
 			}
-		})
+		);
 
 		client.emitBatch('test-emit-batch', { messages }).subscribe();
 	});

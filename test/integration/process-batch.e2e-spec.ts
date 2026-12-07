@@ -1,18 +1,27 @@
 import { Controller, INestApplication, Type } from '@nestjs/common';
-import { ClientProxy, ClientsModule, Ctx, Payload } from '@nestjs/microservices';
+import {
+	ClientProxy,
+	ClientsModule,
+	Ctx,
+	Payload
+} from '@nestjs/microservices';
 import { Test } from '@nestjs/testing';
-import { BatchProcessor, KafkaBatchClient, KafkaBatchContext, KafkaBatchServer } from '../../lib';
 import { KafkaMessage } from 'kafkajs';
+import {
+	BatchProcessor,
+	KafkaBatchClient,
+	KafkaBatchContext,
+	KafkaBatchServer
+} from '../../lib';
 
 jest.setTimeout(30000);
 
 @Controller()
 export class TestController {
-
 	@BatchProcessor('test-batch-processor')
 	async test(
 		@Payload() data: KafkaMessage[],
-		@Ctx() context: KafkaBatchContext,
+		@Ctx() context: KafkaBatchContext
 	) {
 		const heartbeat = context.getHeartbeat();
 		const resolveOffset = context.getResolveOffset();
@@ -37,7 +46,6 @@ export class TestController {
 	}
 }
 
-
 describe('Process Batch', () => {
 	let client: KafkaBatchClient;
 	let app: INestApplication;
@@ -53,24 +61,24 @@ describe('Process Batch', () => {
 						customClass: KafkaBatchClient as Type<ClientProxy>,
 						options: {
 							client: {
-								brokers: ['localhost:52800', 'localhost:52801'],
+								brokers: ['localhost:52800', 'localhost:52801']
 							},
 							producerOnlyMode: true,
 							producer: {
 								allowAutoTopicCreation: true
 							}
-						},
-					},
-				]),
+						}
+					}
+				])
 			],
-			controllers: [TestController],
+			controllers: [TestController]
 		}).compile();
 
 		app = module.createNestApplication();
 		app.connectMicroservice({
 			strategy: new KafkaBatchServer({
 				client: {
-					brokers: ['localhost:52800', 'localhost:52801'],
+					brokers: ['localhost:52800', 'localhost:52801']
 				},
 				consumer: {
 					groupId: crypto.randomUUID(),
@@ -81,16 +89,15 @@ describe('Process Batch', () => {
 				run: {
 					autoCommitInterval: 500,
 					autoCommitThreshold: 100,
-					partitionsConsumedConcurrently: 4,
-				},
-			}),
+					partitionsConsumedConcurrently: 4
+				}
+			})
 		});
 
 		await app.startAllMicroservices();
 
 		client = app.get<KafkaBatchClient>('KAFKA_BATCH_CLIENT');
 		controller = app.get(TestController);
-
 	});
 
 	afterAll(async () => {
@@ -98,30 +105,34 @@ describe('Process Batch', () => {
 	});
 
 	it('should publish event', (done) => {
-		const messages = new Array(100).fill(null).map((_, i) => ({ test: `Test ${i}` }));
+		const messages = new Array(100)
+			.fill(null)
+			.map((_, i) => ({ test: `Test ${i}` }));
 
 		for (const message of messages) {
-			client.emit('test-batch-processor', message).subscribe()
+			client.emit('test-batch-processor', message).subscribe();
 		}
 
-		let counter = 0
-		jest.spyOn(controller, 'onPayload').mockImplementation((payload: unknown) => {
-			expect(payload).toEqual(messages[counter]);
-			counter += 1;
-			if (counter === 100) {
-				done()
+		let counter = 0;
+		jest.spyOn(controller, 'onPayload').mockImplementation(
+			(payload: unknown) => {
+				expect(payload).toEqual(messages[counter]);
+				counter += 1;
+				if (counter === 100) {
+					done();
+				}
 			}
-		})
+		);
 	});
 
 	it('should throw error when publish message', (done) => {
 		client.send('test-batch-processor', { test: 'Test' }).subscribe({
 			error: (err) => {
 				expect(err.message).toBe(
-					'Do not use message pattern with batch processing',
+					'Do not use message pattern with batch processing'
 				);
 				done();
-			},
+			}
 		});
 	});
 });
