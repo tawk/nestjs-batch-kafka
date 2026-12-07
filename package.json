@@ -1,6 +1,6 @@
 {
   "name": "@tawk.to/nestjs-batch-kafka",
-  "version": "0.1.1",
+  "version": "11.0.0",
   "description": "NestJS Kafka Batch Processor",
   "author": "tawk.to",
   "license": "MIT",
@@ -80,7 +80,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/tawk/nestjs-batch-kafka"
+    "url": "git+https://github.com/tawk/nestjs-batch-kafka.git"
   },
   "publishConfig": {
     "access": "restricted"
